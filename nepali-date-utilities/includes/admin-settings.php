@@ -273,7 +273,7 @@ function ndu_admin_enqueue($hook)
         ndu_enqueue_calendar_assets();
     }
 
-    $now = current_time('timestamp');
+    $now = time();
     wp_localize_script('ndu-admin', 'nduAdmin', array(
         'previewPost'  => ndu_format_nepali_date($now, get_option('ndu_date_format', 'y m d, l H:i'), array('apply_home' => false)),
         'previewToday' => ndu_today_date(get_option('ndu_today_date_format', 'y m d')),
@@ -303,7 +303,7 @@ function ndu_ajax_preview_format()
     $nums   = isset($_POST['numerals']) ? ndu_sanitize_numerals(wp_unslash($_POST['numerals'])) : get_option('ndu_numerals', 'nepali');
 
     $preview = ndu_format_nepali_date(
-        current_time('timestamp'),
+        time(),
         $format,
         array(
             'apply_home'   => false,
@@ -358,7 +358,7 @@ function ndu_ajax_convert_date()
 
     $ts = mktime(12, 0, 0, $m, $d, $y);
     $formatted = ndu_format_nepali_date(
-        $ts ?: current_time('timestamp'),
+        $ts ?: time(),
         'y m d, l',
         array('apply_home' => false, 'display_mode' => 'nepali')
     );
@@ -421,7 +421,7 @@ function ndu_render_settings_page()
                     <div class="ndu-card ndu-preview-card">
                         <h2><?php esc_html_e('Live preview', 'nepali-date-utilities'); ?></h2>
                         <p class="ndu-preview-label"><?php esc_html_e('Post date', 'nepali-date-utilities'); ?></p>
-                        <p class="ndu-preview" id="ndu-preview-post"><?php echo esc_html(ndu_format_nepali_date(current_time('timestamp'), get_option('ndu_date_format', 'y m d, l H:i'), array('apply_home' => false))); ?></p>
+                        <p class="ndu-preview" id="ndu-preview-post"><?php echo esc_html(ndu_format_nepali_date(time(), get_option('ndu_date_format', 'y m d, l H:i'), array('apply_home' => false))); ?></p>
                         <p class="ndu-preview-label"><?php esc_html_e('Today\'s date', 'nepali-date-utilities'); ?></p>
                         <p class="ndu-preview" id="ndu-preview-today"><?php echo esc_html(ndu_today_date()); ?></p>
                     </div>
@@ -442,6 +442,19 @@ function ndu_render_settings_page()
                             &nbsp;|&nbsp;
                             <a href="https://ashokbasnet.com.np/contact/" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Contact developer', 'nepali-date-utilities'); ?></a>
                         </p>
+                    </div>
+                    <div class="ndu-card ndu-review-card">
+                        <h2><?php esc_html_e('Leave a Review', 'nepali-date-utilities'); ?></h2>
+                        <div class="ndu-review-stars" aria-hidden="true">
+                            <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                        </div>
+                        <p><?php esc_html_e('Are you enjoying Nepali Date Utilities? We would appreciate a review.', 'nepali-date-utilities'); ?></p>
+                        <a
+                            class="button ndu-review-button"
+                            href="https://wordpress.org/support/plugin/nepali-date-utilities/reviews/#new-post"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        ><?php esc_html_e('Submit Review', 'nepali-date-utilities'); ?></a>
                     </div>
                 </aside>
             </div>

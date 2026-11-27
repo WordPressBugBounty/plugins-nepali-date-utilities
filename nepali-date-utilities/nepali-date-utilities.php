@@ -2,7 +2,7 @@
 /*
 Plugin Name: Nepali Date Utilities
 Description: Convert English dates to Nepali (BS), display post/comment dates, today’s date shortcode/block, and Eng↔Nep conversion tools.
-Version: 1.1.0
+Version: 1.1.2
 Author: Ashok Basnet
 Author URI: http://ashokbasnet.com.np
 Text Domain: nepali-date-utilities
@@ -24,7 +24,7 @@ if (!defined('NPD_PLUGIN_DIR')) {
     define('NPD_PLUGIN_DIR', plugin_dir_path(__FILE__));
 }
 if (!defined('NDU_VERSION')) {
-    define('NDU_VERSION', '1.1.0');
+    define('NDU_VERSION', '1.1.2');
 }
 
 /**
@@ -65,6 +65,7 @@ function ndu_register_date_filters()
 
     add_filter('get_comment_date', 'ndu_convert_comment_date', 10, 3);
     add_filter('get_comment_time', 'ndu_convert_comment_time', 10, 5);
+    add_filter('render_block_core/post-date', 'ndu_render_core_post_date_block', 10, 2);
 }
 add_action('init', 'ndu_register_date_filters');
 
@@ -160,7 +161,7 @@ function ndu_format_nepali_date($timestamp, $format = '', $args = array())
         $home_mode = get_option('ndu_date_format_for_home', '0');
         if ($home_mode === '1') {
             return ndu_convert_unicode_number(
-                ndu_human_time_diff_nepali($timestamp, current_time('timestamp')) . ' अघि',
+                ndu_human_time_diff_nepali($timestamp, time()) . ' अघि',
                 $args['numerals']
             );
         }
@@ -296,10 +297,10 @@ function ndu_date_ago()
 function ndu_get_date_ago($timestamp = null)
 {
     if ($timestamp === null) {
-        $timestamp = get_the_time('U');
+        $timestamp = get_post_time('U', true);
     }
     return ndu_convert_unicode_number(
-        ndu_human_time_diff_nepali((int) $timestamp, current_time('timestamp')) . ' अघि'
+        ndu_human_time_diff_nepali((int) $timestamp, time()) . ' अघि'
     );
 }
 
@@ -316,7 +317,7 @@ function ndu_today_date($format = null)
     }
 
     return ndu_format_nepali_date(
-        current_time('timestamp'),
+        time(),
         $format,
         array(
             'apply_home' => false,
@@ -443,6 +444,21 @@ function ndu_resolve_post($post = null)
 }
 
 /**
+ * Whether a requested PHP date format is machine-readable (ISO, RFC, Unix, etc.)
+ * and should not be converted to Nepali text.
+ *
+ * @param string $format Requested format.
+ * @return bool
+ */
+function ndu_is_machine_date_format($format)
+{
+    if (!is_string($format) || $format === '') {
+        return false;
+    }
+    return in_array($format, array('c', 'r', 'U', 'Y-m-d', 'Y-m-d H:i:s', 'Y-m-d\TH:i:sP', 'Ymdhi'), true);
+}
+
+/**
  * Convert post published date/time.
  *
  * @param string      $orig_time Original formatted date.
@@ -452,7 +468,7 @@ function ndu_resolve_post($post = null)
  */
 function ndu_convert_to_nepali_date_time($orig_time, $format = '', $post = null)
 {
-    if (!ndu_is_conversion_enabled()) {
+    if (!ndu_is_conversion_enabled() || ndu_is_machine_date_format($format)) {
         return $orig_time;
     }
 
@@ -483,7 +499,7 @@ function ndu_convert_to_nepali_date_time($orig_time, $format = '', $post = null)
  */
 function ndu_convert_to_nepali_date_time_modified($orig_time, $format = '', $post = null)
 {
-    if (!ndu_is_conversion_enabled()) {
+    if (!ndu_is_conversion_enabled() || ndu_is_machine_date_format($format)) {
         return $orig_time;
     }
 
@@ -509,6 +525,46 @@ function ndu_convert_to_nepali_date_time_modified($orig_time, $format = '', $pos
 }
 
 /**
+ * Convert WordPress 6.9+ core/post-date block output to Nepali date.
+ *
+ * @param string $block_content Rendered block HTML.
+ * @param array  $block         Parsed block data.
+ * @return string
+ */
+function ndu_render_core_post_date_block($block_content, $block)
+{
+    if (!ndu_is_conversion_enabled() || !is_string($block_content) || $block_content === '') {
+        return $block_content;
+    }
+
+    if (!preg_match('/<time\b[^>]*\bdatetime="([^"]+)"[^>]*>.*?<\/time>/s', $block_content, $matches)) {
+        return $block_content;
+    }
+
+    $ts = strtotime($matches[1]);
+    if ($ts === false) {
+        return $block_content;
+    }
+
+    $nepali = ndu_format_nepali_date(
+        $ts,
+        get_option('ndu_date_format', 'y m d, l H:i'),
+        array('apply_home' => true)
+    );
+
+    if ($nepali === '') {
+        return '';
+    }
+
+    return preg_replace(
+        '/(<time\b[^>]*>).*?(<\/time>)/s',
+        '$1' . esc_html($nepali) . '$2',
+        $block_content,
+        1
+    );
+}
+
+/**
  * Convert comment date.
  *
  * @param string     $date    Formatted date.
@@ -522,11 +578,11 @@ function ndu_convert_comment_date($date, $format, $comment)
         return $date;
     }
 
-    if (!($comment instanceof WP_Comment) || empty($comment->comment_date)) {
+    if (!($comment instanceof WP_Comment) || empty($comment->comment_date_gmt)) {
         return $date;
     }
 
-    $ts = strtotime($comment->comment_date);
+    $ts = strtotime($comment->comment_date_gmt . ' UTC');
     if ($ts === false) {
         return $date;
     }
@@ -554,16 +610,11 @@ function ndu_convert_comment_time($date, $format, $gmt, $translate, $comment)
         return $date;
     }
 
-    if (!($comment instanceof WP_Comment)) {
+    if (!($comment instanceof WP_Comment) || empty($comment->comment_date_gmt)) {
         return $date;
     }
 
-    $raw = $gmt ? $comment->comment_date_gmt : $comment->comment_date;
-    if (empty($raw)) {
-        return $date;
-    }
-
-    $ts = strtotime($raw);
+    $ts = strtotime($comment->comment_date_gmt . ' UTC');
     if ($ts === false) {
         return $date;
     }

@@ -91,6 +91,34 @@
 	margin-bottom: 0;
 }
 
+.ndu-review-card .ndu-review-stars {
+	display: flex;
+	gap: 2px;
+	margin: 4px 0 10px;
+	font-size: 22px;
+	line-height: 1;
+	color: #f0b849;
+}
+
+.ndu-review-card p {
+	margin: 0 0 14px;
+	color: #50575e;
+	line-height: 1.5;
+}
+
+.ndu-review-button {
+	color: #2271b1 !important;
+	border-color: #2271b1 !important;
+	background: #fff !important;
+}
+
+.ndu-review-button:hover,
+.ndu-review-button:focus {
+	color: #135e96 !important;
+	border-color: #135e96 !important;
+	background: #f6f7f7 !important;
+}
+
 .ndu-calendar-preview-card .ndu-post-calendar {
 	max-width: 100%;
 	margin: 0;

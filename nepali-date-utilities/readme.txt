@@ -4,7 +4,7 @@ Tags: nepali date, bikram sambat, nepali calendar, post date, shortcode
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,15 @@ Yes. Insert **Nepali Today Date** or **Nepali Post Calendar** and configure opti
 5. Nepali post dates on the front end
 
 == Changelog ==
+
+= 1.1.2 =
+* Fixed blank post dates in WordPress 6.9+ block themes (`core/post-date` block)
+* Preserved machine-readable date formats (`c`, `r`, `U`, `Y-m-d`, etc.) for `<time datetime>`, RSS, and Block Bindings
+
+= 1.1.1 =
+* Fixed double timezone offset causing today's date, live preview, and comment dates to roll over early
+* Added Leave a Review card to the Display settings sidebar
+* Added WordPress Playground blueprint (`assets/blueprints/blueprint.json`)
 
 = 1.1.0 =
 * Redesigned settings UI (Settings API) with Display, Converter, Post Calendar, and Help tabs
